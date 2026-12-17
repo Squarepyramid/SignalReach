@@ -26,7 +26,7 @@ SignalReach helps a business understand its offer, discover relevant prospects f
 - `apps/api`: FastAPI service and domain API.
 - `apps/web`: React + TypeScript application.
 - `infra`: local development services and deployment notes.
-- PostgreSQL for durable application data.
+- SQLAlchemy persistence with SQLite for local development and PostgreSQL support for hosted environments.
 - S3-compatible object storage for source documents (later milestone).
 - Amazon Bedrock behind a provider abstraction (later milestone).
 - Queue-backed discovery jobs (later milestone).
