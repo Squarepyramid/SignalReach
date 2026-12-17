@@ -41,10 +41,16 @@ def test_workspace_and_prospect_approval_flow() -> None:
         "name": "Northstar Industrial",
         "website": "https://example.com",
         "description": "Industrial maintenance services",
+        "offerings": "Preventive maintenance optimization and reliability engineering",
+        "ideal_customer": "Manufacturing plants with recurring equipment downtime",
+        "value_proposition": "Reduce recurring downtime through better maintenance systems",
         "geography": "Ontario",
     })
     assert workspace_response.status_code == 201
     workspace_id = workspace_response.json()["id"]
+    assert workspace_response.json()["ideal_customer"] == (
+        "Manufacturing plants with recurring equipment downtime"
+    )
 
     prospect_response = client.post(f"/api/v1/workspaces/{workspace_id}/prospects", json={
         "company_name": "Example Manufacturing",
