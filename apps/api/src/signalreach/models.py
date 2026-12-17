@@ -13,6 +13,9 @@ class WorkspaceRecord(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     website: Mapped[str | None] = mapped_column(String(500))
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    offerings: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    ideal_customer: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    value_proposition: Mapped[str] = mapped_column(Text, default="", nullable=False)
     geography: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     prospects: Mapped[list["ProspectRecord"]] = relationship(
