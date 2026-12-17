@@ -1,6 +1,11 @@
 from datetime import datetime, timezone
 from enum import StrEnum
-from pydantic import BaseModel, Field, HttpUrl
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
 
 class WorkspaceCreate(BaseModel):
@@ -10,7 +15,7 @@ class WorkspaceCreate(BaseModel):
     geography: str = Field(default="", max_length=200)
 
 
-class Workspace(WorkspaceCreate):
+class Workspace(ORMModel, WorkspaceCreate):
     id: str
     created_at: datetime
 
@@ -34,7 +39,7 @@ class ProspectStatus(StrEnum):
     rejected = "rejected"
 
 
-class Prospect(ProspectCreate):
+class Prospect(ORMModel, ProspectCreate):
     id: str
     status: ProspectStatus = ProspectStatus.pending
     created_at: datetime
@@ -43,7 +48,7 @@ class Prospect(ProspectCreate):
 
 class ProspectDecision(BaseModel):
     decision: ProspectStatus
-    edited_draft: str | None = Field(default=None, max_length=5000)
+    edited_draft: str | None = Field(default=None, min_length=10, max_length=5000)
 
 
 class DecisionResult(BaseModel):
