@@ -9,7 +9,7 @@ client = TestClient(app)
 def setup_function() -> None:
     store.workspaces.clear()
     store.prospects.clear()
-    from signalreach.routes import _prospect_workspace
+    from signalreach.routes import prospect_workspace
     _prospect_workspace.clear()
 
 
