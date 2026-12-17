@@ -1,13 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from signalreach.database import init_db
 from signalreach.routes import router
 from signalreach.settings import settings
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="SignalReach API",
-    version="0.1.0",
+    version="0.2.0",
     description="Evidence-led prospect discovery and human-approved outreach.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
