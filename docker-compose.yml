@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: signalreach
+      POSTGRES_USER: signalreach
+      POSTGRES_PASSWORD: signalreach
+    ports:
+      - "5432:5432"
+    volumes:
+      - signalreach_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signalreach -d signalreach"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  signalreach_pgdata:
