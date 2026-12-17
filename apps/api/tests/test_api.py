@@ -1,16 +1,39 @@
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
+from signalreach.database import Base, get_db
 from signalreach.main import app
-from signalreach.store import store
+from signalreach import models  # noqa: F401
+
+engine = create_engine(
+    "sqlite://",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool,
+)
+TestingSession = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+
+def override_get_db():
+    db = TestingSession()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@pytest.fixture(autouse=True)
+def isolated_database():
+    Base.metadata.create_all(bind=engine)
+    app.dependency_overrides[get_db] = override_get_db
+    yield
+    app.dependency_overrides.clear()
+    Base.metadata.drop_all(bind=engine)
+
 
 client = TestClient(app)
-
-
-def setup_function() -> None:
-    store.workspaces.clear()
-    store.prospects.clear()
-    from signalreach.routes import prospect_workspace
-    prospect_workspace.clear()
 
 
 def test_workspace_and_prospect_approval_flow() -> None:
@@ -36,15 +59,47 @@ def test_workspace_and_prospect_approval_flow() -> None:
     assert prospect_response.status_code == 201
     prospect_id = prospect_response.json()["id"]
 
+    listed = client.get(f"/api/v1/workspaces/{workspace_id}/prospects")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+    assert listed.json()[0]["id"] == prospect_id
+
     decision_response = client.post(
         f"/api/v1/workspaces/{workspace_id}/prospects/{prospect_id}/decision",
-        json={"decision": "approved"},
+        json={
+            "decision": "approved",
+            "edited_draft": "Hello, I saw your request and can help.",
+        },
     )
     assert decision_response.status_code == 200
     assert decision_response.json()["message_delivery"] == "not_configured"
+    assert decision_response.json()["prospect"]["outreach_draft"] == (
+        "Hello, I saw your request and can help."
+    )
 
     second_decision = client.post(
         f"/api/v1/workspaces/{workspace_id}/prospects/{prospect_id}/decision",
         json={"decision": "approved"},
     )
     assert second_decision.status_code == 409
+
+
+def test_workspace_data_is_scoped_to_workspace() -> None:
+    first = client.post("/api/v1/workspaces", json={"name": "First workspace"}).json()
+    second = client.post("/api/v1/workspaces", json={"name": "Second workspace"}).json()
+
+    response = client.post(
+        f"/api/v1/workspaces/{first['id']}/prospects",
+        json={
+            "company_name": "First prospect",
+            "source_name": "Public tender",
+            "source_url": "https://example.com/tender",
+            "evidence": "A public tender describes a matching service requirement.",
+            "observed_at": "2026-12-17T12:00:00Z",
+            "fit_rationale": "The request matches the first workspace's service.",
+            "intent_score": 70,
+            "outreach_draft": "Hello, I noticed your published service requirement.",
+        },
+    )
+    assert response.status_code == 201
+    assert client.get(f"/api/v1/workspaces/{second['id']}/prospects").json() == []
