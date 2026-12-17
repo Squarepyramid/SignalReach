@@ -12,6 +12,9 @@ class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     website: HttpUrl | None = None
     description: str = Field(default="", max_length=4000)
+    offerings: str = Field(default="", max_length=4000)
+    ideal_customer: str = Field(default="", max_length=4000)
+    value_proposition: str = Field(default="", max_length=4000)
     geography: str = Field(default="", max_length=200)
 
 
