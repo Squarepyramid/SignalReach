@@ -4,13 +4,17 @@
 
 - Python 3.12+
 - Node.js 20+
-- Docker Desktop
+- Docker Desktop (for PostgreSQL)
 
-## Start PostgreSQL
+## Configure the database
+
+The API defaults to a local SQLite database at `apps/api/signalreach.db`. To use PostgreSQL locally, start the included service:
 
 ```bash
 docker compose up -d db
 ```
+
+Copy `.env.example` to `.env` and use the supplied PostgreSQL `DATABASE_URL`. The sample credentials are for local development only. Use managed secrets and unique credentials outside local development.
 
 ## API
 
@@ -24,6 +28,8 @@ uvicorn signalreach.main:app --reload
 
 API docs: http://localhost:8000/docs
 
+Tables are created automatically when the API starts. Schema migrations (Alembic) will be added before production use.
+
 ## Web
 
 ```bash
@@ -34,6 +40,8 @@ npm run dev
 
 Web app: http://localhost:5173
 
+Set `VITE_API_URL=http://localhost:8000` in the web app environment when the API is hosted elsewhere.
+
 ## Current API
 
 - `GET /health`: service health.
@@ -43,4 +51,8 @@ Web app: http://localhost:5173
 - `GET /api/v1/workspaces/{workspace_id}/prospects`: list prospects.
 - `POST /api/v1/workspaces/{workspace_id}/prospects/{prospect_id}/decision`: approve or reject a draft.
 
-The current API uses an in-memory repository for a runnable vertical slice. PostgreSQL persistence and authentication are the next implementation gates before real customer data is used.
+Workspaces and prospects are stored in SQLite or PostgreSQL through SQLAlchemy. Approval records an authorization decision only; it never sends a message.
+
+## Before real customer use
+
+The current API is a development foundation, not production-ready. Authentication, tenant authorization, database migrations, audit events, rate limits, and compliant discovery integrations must be implemented and reviewed before storing real customer or prospect data.
