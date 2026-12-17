@@ -42,6 +42,7 @@ def create_prospect(workspace_id: str, payload: ProspectCreate) -> Prospect:
         raise HTTPException(status_code=404, detail="Workspace not found")
     prospect = Prospect(id=str(uuid4()), created_at=utc_now(), **payload.model_dump())
     store.prospects[prospect.id] = prospect
+    prospect_workspace[prospect.id] = workspace_id
     return prospect
 
 
@@ -51,11 +52,11 @@ def list_prospects(workspace_id: str) -> list[Prospect]:
         raise HTTPException(status_code=404, detail="Workspace not found")
     return [
         prospect for prospect in store.prospects.values()
-        if prospect.id and _prospect_workspace.get(prospect.id) == workspace_id
+        if prospect.id and prospect_workspace.get(prospect.id) == workspace_id
     ]
 
 
-_prospect_workspace: dict[str, str] = {}
+prospect_workspace: dict[str, str] = {}
 
 
 @router.post(
@@ -66,7 +67,7 @@ def decide_prospect(
     workspace_id: str, prospect_id: str, payload: ProspectDecision
 ) -> DecisionResult:
     prospect = store.prospects.get(prospect_id)
-    if not prospect or _prospect_workspace.get(prospect_id) != workspace_id:
+    if not prospect or prospect_workspace.get(prospect_id) != workspace_id:
         raise HTTPException(status_code=404, detail="Prospect not found")
     if prospect.status != ProspectStatus.pending:
         raise HTTPException(status_code=409, detail="Prospect already has a decision")
@@ -81,25 +82,3 @@ def decide_prospect(
     return DecisionResult(prospect=updated)
 
 
-# Attach workspace ownership at creation; the mapping is deliberately server-side.
-_original_create_prospect = create_prospect
-
-
-def _create_prospect_with_workspace(workspace_id: str, payload: ProspectCreate) -> Prospect:
-    prospect = _original_create_prospect(workspace_id, payload)
-    _prospect_workspace[prospect.id] = workspace_id
-    return prospect
-
-
-router.routes = [
-    route for route in router.routes
-    if not (getattr(route, "path", "") == "/workspaces/{workspace_id}/prospects"
-            and "POST" in getattr(route, "methods", set()))
-]
-router.add_api_route(
-    "/workspaces/{workspace_id}/prospects",
-    _create_prospect_with_workspace,
-    methods=["POST"],
-    response_model=Prospect,
-    status_code=status.HTTP_201_CREATED,
-)
