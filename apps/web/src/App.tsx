@@ -20,6 +20,11 @@ export default function App() {
   const [workspaceId, setWorkspaceId] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
   const [website, setWebsite] = useState("");
+  const [description, setDescription] = useState("");
+  const [offerings, setOfferings] = useState("");
+  const [idealCustomer, setIdealCustomer] = useState("");
+  const [valueProposition, setValueProposition] = useState("");
+  const [geography, setGeography] = useState("");
   const [prospects, setProspects] = useState<Prospect[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +37,7 @@ export default function App() {
     try {
       const response = await fetch(`${API}/api/v1/workspaces`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: workspaceName, website: website || null }),
+        body: JSON.stringify({ name: workspaceName, website: website || null, description, offerings, ideal_customer: idealCustomer, value_proposition: valueProposition, geography }),
       });
       if (!response.ok) throw new Error(await response.text());
       const data = await response.json();
@@ -90,10 +95,15 @@ export default function App() {
         {!workspaceId ? (
           <section className="setup-card">
             <div className="eyebrow">GET STARTED</div><h2>Give SignalReach a business to understand.</h2>
-            <p>Start with your business identity. Prospect discovery will be connected to permitted sources in the next setup step.</p>
+            <p>Tell SignalReach what you sell and who benefits. This profile becomes the basis for prospect discovery and qualification.</p>
             <form onSubmit={createWorkspace}>
               <label>Business name<input required minLength={2} value={workspaceName} onChange={e => setWorkspaceName(e.target.value)} placeholder="e.g. Northstar Industrial" /></label>
               <label>Website<input type="url" value={website} onChange={e => setWebsite(e.target.value)} placeholder="https://yourbusiness.com" /></label>
+              <label>What does your business do?<textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the business and the problems it solves." /></label>
+              <label>Products or services<textarea value={offerings} onChange={e => setOfferings(e.target.value)} placeholder="List your main products or services." /></label>
+              <label>Ideal customers<textarea value={idealCustomer} onChange={e => setIdealCustomer(e.target.value)} placeholder="Describe the companies or people most likely to buy." /></label>
+              <label>Why should customers choose you?<textarea value={valueProposition} onChange={e => setValueProposition(e.target.value)} placeholder="Your differentiators, outcomes, or proof points." /></label>
+              <label>Target geography<input value={geography} onChange={e => setGeography(e.target.value)} placeholder="e.g. Ontario, Canada" /></label>
               <button disabled={busy}>{busy ? "Creating..." : "Create workspace"} <span>→</span></button>
             </form>
           </section>
