@@ -18,7 +18,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e "apps/api[dev]"
       - name: Run API tests
-        run: pytest apps/api/tests -q
+        run: pytest apps/api/tests -q --disable-warnings
 
   web-build:
     runs-on: ubuntu-latest
