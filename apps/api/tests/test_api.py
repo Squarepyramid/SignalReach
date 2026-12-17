@@ -10,7 +10,7 @@ def setup_function() -> None:
     store.workspaces.clear()
     store.prospects.clear()
     from signalreach.routes import prospect_workspace
-    _prospect_workspace.clear()
+    prospect_workspace.clear()
 
 
 def test_workspace_and_prospect_approval_flow() -> None:
